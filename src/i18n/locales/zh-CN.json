@@ -1333,6 +1333,20 @@
       "forceModelMappings": "强制模型映射",
       "forceModelMappingsHint": "启用后,所有请求必须命中模型映射规则"
     },
+    "stateful": {
+      "title": "Codex Stateful / 单账号模式",
+      "description": "使用一个选定的 Codex 凭据,并向上游透传 previous_response_id,减少每轮重传完整上下文。",
+      "enable": "启用 Stateful 模式",
+      "activeCredential": "当前 Codex 凭据",
+      "selectCredential": "选择一个 Codex auth 文件",
+      "preservePreviousResponseId": "保留 previous_response_id",
+      "disableAutoFailover": "禁用自动切换账号",
+      "warning": "开启后,额度耗尽会返回清晰错误,不会静默切到其它账号;需要时请手动切换当前凭据。",
+      "activeRequired": "启用 Stateful 模式前请选择一个当前 Codex 凭据。",
+      "saved": "Codex Stateful 设置已保存",
+      "loadFailed": "加载 Codex Stateful 设置失败",
+      "saveFailed": "保存 Codex Stateful 设置失败"
+    },
     "delete": {
       "title": "删除资源",
       "confirm": "确定要删除 {{name}} 吗?此操作不可撤销。",

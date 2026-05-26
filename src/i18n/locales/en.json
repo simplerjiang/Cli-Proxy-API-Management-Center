@@ -1333,6 +1333,20 @@
       "forceModelMappings": "Force model mappings",
       "forceModelMappingsHint": "Requests that don't match a mapping are rejected"
     },
+    "stateful": {
+      "title": "Codex Stateful / single-account mode",
+      "description": "Use one selected Codex credential and pass previous_response_id through to upstream, reducing full transcript resends.",
+      "enable": "Enable stateful mode",
+      "activeCredential": "Active Codex credential",
+      "selectCredential": "Select one Codex auth file",
+      "preservePreviousResponseId": "Preserve previous_response_id",
+      "disableAutoFailover": "Disable automatic failover",
+      "warning": "When enabled, quota exhaustion returns a clear error instead of silently switching accounts. Switch the active credential manually when needed.",
+      "activeRequired": "Select an active Codex credential before enabling stateful mode.",
+      "saved": "Codex stateful settings saved",
+      "loadFailed": "Failed to load Codex stateful settings",
+      "saveFailed": "Failed to save Codex stateful settings"
+    },
     "delete": {
       "title": "Delete resource",
       "confirm": "Delete {{name}}? This action cannot be undone.",

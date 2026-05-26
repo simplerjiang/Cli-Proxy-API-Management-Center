@@ -24,9 +24,134 @@
   margin-top: 4px;
 }
 
+.statefulCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid rgba(120, 132, 255, 0.24);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(14, 165, 233, 0.08));
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+}
+
+.statefulHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+}
+
+.statefulSwitch,
+.statefulCheckbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-weight: 600;
+
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary-color);
+  }
+}
+
+.statefulSwitch {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.statefulGrid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) repeat(2, minmax(180px, max-content));
+  gap: 12px;
+  align-items: end;
+}
+
+.statefulField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+
+  select {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+}
+
+.statefulFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+.statefulActions {
+  display: flex;
+  gap: 8px;
+
+  button {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.58;
+    }
+  }
+}
+
+.primaryButton {
+  border-color: transparent !important;
+  background: var(--primary-color) !important;
+  color: #fff !important;
+}
+
 @media (max-width: 768px) {
   .page {
     padding: 16px;
     gap: 16px;
+  }
+
+  .statefulHeader,
+  .statefulFooter {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .statefulGrid {
+    grid-template-columns: 1fr;
   }
 }

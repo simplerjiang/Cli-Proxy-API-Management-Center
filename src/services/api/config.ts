@@ -3,8 +3,16 @@
  */
 
 import { apiClient } from './client';
-import type { Config } from '@/types';
-import { normalizeConfigResponse } from './transformers';
+import type { CodexStatefulConfig, Config } from '@/types';
+import { normalizeCodexStatefulConfig, normalizeConfigResponse } from './transformers';
+
+const serializeCodexStatefulConfig = (config: CodexStatefulConfig) => ({
+  enabled: config.enabled,
+  'active-auth-id': config.activeAuthId?.trim() ?? '',
+  'active-auth-label': config.activeAuthLabel?.trim() ?? '',
+  'preserve-previous-response-id': config.preservePreviousResponseId,
+  'disable-auto-failover': config.disableAutoFailover,
+});
 
 export const configApi = {
   /**
@@ -109,4 +117,18 @@ export const configApi = {
    * 更新路由策略
    */
   updateRoutingStrategy: (strategy: string) => apiClient.put('/routing/strategy', { value: strategy }),
+
+  /**
+   * 获取 Codex 单账号 stateful 模式配置
+   */
+  async getCodexStateful(): Promise<CodexStatefulConfig> {
+    const raw = await apiClient.get('/codex-stateful');
+    return normalizeCodexStatefulConfig(raw);
+  },
+
+  /**
+   * 保存 Codex 单账号 stateful 模式配置（只更新 codex-stateful 字段）
+   */
+  updateCodexStateful: (config: CodexStatefulConfig) =>
+    apiClient.put('/codex-stateful', { value: serializeCodexStatefulConfig(config) }),
 };

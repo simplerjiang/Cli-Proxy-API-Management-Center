@@ -1,12 +1,13 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { authFilesApi, configApi } from '@/services/api';
 import { useAuthStore, useNotificationStore } from '@/stores';
 import { useProviderRecentRequests } from '@/components/providers/hooks/useProviderRecentRequests';
 import { getOpenAIProviderRecentWindowStats } from '@/components/providers/utils';
-import type { OpenAIProviderConfig } from '@/types';
+import type { AuthFileItem, CodexStatefulConfig, OpenAIProviderConfig } from '@/types';
 import { ProviderHeaderCard } from './components/ProviderHeaderCard';
 import { ProviderCategoryList } from './components/ProviderCategoryList';
 import { ProviderResourcePanel } from './components/ProviderResourcePanel';
@@ -28,6 +29,31 @@ interface SheetState {
   mode: SheetMode;
   resource: ProviderResource | null;
 }
+
+const DEFAULT_CODEX_STATEFUL: CodexStatefulConfig = {
+  enabled: false,
+  activeAuthId: '',
+  activeAuthLabel: '',
+  preservePreviousResponseId: true,
+  disableAutoFailover: true,
+};
+
+const isCodexAuthFile = (file: AuthFileItem) => {
+  const provider = String(file.provider ?? file.type ?? '').trim().toLowerCase();
+  return provider === 'codex';
+};
+
+const authFileID = (file: AuthFileItem) =>
+  String(file.id ?? file.name ?? '').trim();
+
+const authFileDisplayName = (file: AuthFileItem) => {
+  const label = String(file.label ?? '').trim();
+  const name = String(file.name ?? '').trim();
+  const id = authFileID(file);
+  const index = String(file.authIndex ?? file['auth_index'] ?? '').trim();
+  const primary = label || name || id;
+  return index ? `${primary} · ${index}` : primary;
+};
 
 const formatDateTime = (iso: string, locale?: string) => {
   try {
@@ -69,6 +95,10 @@ export function ProvidersWorkbenchPage() {
 
   const workbench = useProviderWorkbench();
   const [activeBrand, setActiveBrand] = useState<ProviderBrand>('gemini');
+  const [codexStateful, setCodexStateful] = useState<CodexStatefulConfig>(DEFAULT_CODEX_STATEFUL);
+  const [codexAuthFiles, setCodexAuthFiles] = useState<AuthFileItem[]>([]);
+  const [codexStatefulLoading, setCodexStatefulLoading] = useState(false);
+  const [codexStatefulSaving, setCodexStatefulSaving] = useState(false);
   const [filter, setFilter] = useState('');
   const [openaiSortBy, setOpenaiSortBy] = useState<OpenAISortBy>('name');
   const [openaiSortDir, setOpenaiSortDir] = useState<SortDir>('asc');
@@ -96,6 +126,58 @@ export function ProvidersWorkbenchPage() {
   }, [refreshRecentRequests, workbench]);
 
   useHeaderRefresh(handleRefresh, isCurrentLayer);
+
+  const loadCodexStatefulSettings = useCallback(async () => {
+    if (!connected) return;
+    setCodexStatefulLoading(true);
+    try {
+      const [statefulResult, authFilesResult] = await Promise.allSettled([
+        configApi.getCodexStateful(),
+        authFilesApi.list(),
+      ]);
+      if (statefulResult.status === 'fulfilled') {
+        setCodexStateful({ ...DEFAULT_CODEX_STATEFUL, ...statefulResult.value });
+      } else {
+        throw statefulResult.reason;
+      }
+      if (authFilesResult.status === 'fulfilled') {
+        setCodexAuthFiles(authFilesResult.value.files.filter(isCodexAuthFile));
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showNotification(`${t('providersPage.stateful.loadFailed')}: ${msg}`, 'error');
+    } finally {
+      setCodexStatefulLoading(false);
+    }
+  }, [connected, showNotification, t]);
+
+  useEffect(() => {
+    if (!connected || activeBrand !== 'codex') return;
+    void loadCodexStatefulSettings();
+  }, [activeBrand, connected, loadCodexStatefulSettings]);
+
+  const updateCodexStatefulDraft = useCallback((patch: Partial<CodexStatefulConfig>) => {
+    setCodexStateful((prev) => ({ ...DEFAULT_CODEX_STATEFUL, ...prev, ...patch }));
+  }, []);
+
+  const saveCodexStatefulSettings = useCallback(async () => {
+    const next = { ...DEFAULT_CODEX_STATEFUL, ...codexStateful };
+    if (next.enabled && !next.activeAuthId.trim() && !next.activeAuthLabel?.trim()) {
+      showNotification(t('providersPage.stateful.activeRequired'), 'warning');
+      return;
+    }
+    setCodexStatefulSaving(true);
+    try {
+      await configApi.updateCodexStateful(next);
+      setCodexStateful(next);
+      showNotification(t('providersPage.stateful.saved'), 'success');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showNotification(`${t('providersPage.stateful.saveFailed')}: ${msg}`, 'error');
+    } finally {
+      setCodexStatefulSaving(false);
+    }
+  }, [codexStateful, showNotification, t]);
 
   const disableMutations = connectionStatus !== 'connected' || workbench.mutating;
 
@@ -367,6 +449,94 @@ export function ProvidersWorkbenchPage() {
         onRefresh={() => void handleRefresh()}
         onNew={openCreate}
       />
+
+      {activeGroup.id === 'codex' && (
+        <section className={styles.statefulCard}>
+          <div className={styles.statefulHeader}>
+            <div>
+              <h2>{t('providersPage.stateful.title')}</h2>
+              <p>{t('providersPage.stateful.description')}</p>
+            </div>
+            <label className={styles.statefulSwitch}>
+              <input
+                type="checkbox"
+                checked={codexStateful.enabled}
+                onChange={(event) => updateCodexStatefulDraft({ enabled: event.target.checked })}
+                disabled={codexStatefulLoading || codexStatefulSaving || !connected}
+              />
+              <span>{t('providersPage.stateful.enable')}</span>
+            </label>
+          </div>
+
+          <div className={styles.statefulGrid}>
+            <label className={styles.statefulField}>
+              <span>{t('providersPage.stateful.activeCredential')}</span>
+              <select
+                value={codexStateful.activeAuthId}
+                onChange={(event) => updateCodexStatefulDraft({ activeAuthId: event.target.value, activeAuthLabel: '' })}
+                disabled={codexStatefulLoading || codexStatefulSaving || !connected}
+              >
+                <option value="">{t('providersPage.stateful.selectCredential')}</option>
+                {codexAuthFiles.map((file) => {
+                  const id = authFileID(file);
+                  if (!id) return null;
+                  return (
+                    <option key={id} value={id}>
+                      {authFileDisplayName(file)}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+
+            <label className={styles.statefulCheckbox}>
+              <input
+                type="checkbox"
+                checked={codexStateful.preservePreviousResponseId}
+                onChange={(event) => updateCodexStatefulDraft({ preservePreviousResponseId: event.target.checked })}
+                disabled={codexStatefulLoading || codexStatefulSaving || !connected}
+              />
+              <span>{t('providersPage.stateful.preservePreviousResponseId')}</span>
+            </label>
+
+            <label className={styles.statefulCheckbox}>
+              <input
+                type="checkbox"
+                checked={codexStateful.disableAutoFailover}
+                onChange={(event) => updateCodexStatefulDraft({ disableAutoFailover: event.target.checked })}
+                disabled={codexStatefulLoading || codexStatefulSaving || !connected}
+              />
+              <span>{t('providersPage.stateful.disableAutoFailover')}</span>
+            </label>
+          </div>
+
+          <div className={styles.statefulFooter}>
+            <p>{t('providersPage.stateful.warning')}</p>
+            <div className={styles.statefulActions}>
+              <button
+                type="button"
+                onClick={() => void loadCodexStatefulSettings()}
+                disabled={codexStatefulLoading || codexStatefulSaving || !connected}
+              >
+                {codexStatefulLoading ? t('providersPage.actions.syncing') : t('providersPage.actions.refresh')}
+              </button>
+              <button
+                type="button"
+                className={styles.primaryButton}
+                onClick={() => void saveCodexStatefulSettings()}
+                disabled={
+                  codexStatefulSaving ||
+                  codexStatefulLoading ||
+                  !connected ||
+                  (codexStateful.enabled && !codexStateful.activeAuthId.trim())
+                }
+              >
+                {codexStatefulSaving ? t('providersPage.actions.syncing') : t('providersPage.actions.save')}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className={styles.layout}>
         <ProviderCategoryList

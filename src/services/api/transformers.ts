@@ -1,6 +1,7 @@
 import type {
   ApiKeyEntry,
   CloakConfig,
+  CodexStatefulConfig,
   GeminiKeyConfig,
   ModelAlias,
   OpenAIProviderConfig,
@@ -269,6 +270,22 @@ const normalizeOpenAIProvider = (provider: unknown): OpenAIProviderConfig | null
   return result;
 };
 
+const normalizeCodexStatefulConfig = (payload: unknown): CodexStatefulConfig => {
+  const source = isRecord(payload)
+    ? (payload['codex-stateful'] ?? payload.codexStateful ?? payload)
+    : {};
+  const record = isRecord(source) ? source : {};
+  return {
+    enabled: normalizeBoolean(record.enabled) ?? false,
+    activeAuthId: String(record['active-auth-id'] ?? record.activeAuthId ?? '').trim(),
+    activeAuthLabel: String(record['active-auth-label'] ?? record.activeAuthLabel ?? '').trim(),
+    preservePreviousResponseId:
+      normalizeBoolean(record['preserve-previous-response-id'] ?? record.preservePreviousResponseId) ?? true,
+    disableAutoFailover:
+      normalizeBoolean(record['disable-auto-failover'] ?? record.disableAutoFailover) ?? true
+  };
+};
+
 const normalizeOauthExcluded = (payload: unknown): Record<string, string[]> | undefined => {
   if (!isRecord(payload)) return undefined;
   const source = payload['oauth-excluded-models'] ?? payload.items ?? payload;
@@ -465,6 +482,8 @@ export const normalizeConfigResponse = (raw: unknown): Config => {
     config.ampcode = ampcode;
   }
 
+  config.codexStateful = normalizeCodexStatefulConfig(raw['codex-stateful'] ?? raw.codexStateful);
+
   const oauthExcluded = normalizeOauthExcluded(raw['oauth-excluded-models'] ?? raw.oauthExcludedModels);
   if (oauthExcluded) {
     config.oauthExcludedModels = oauthExcluded;
@@ -479,6 +498,7 @@ export {
   normalizeModelAliases,
   normalizeOpenAIProvider,
   normalizeProviderKeyConfig,
+  normalizeCodexStatefulConfig,
   normalizeHeaders,
   normalizeExcludedModels,
   normalizeAmpcodeConfig,

@@ -12,6 +12,14 @@ export interface QuotaExceededConfig {
   antigravityCredits?: boolean;
 }
 
+export interface CodexStatefulConfig {
+  enabled: boolean;
+  activeAuthId: string;
+  activeAuthLabel?: string;
+  preservePreviousResponseId: boolean;
+  disableAutoFailover: boolean;
+}
+
 export interface Config {
   debug?: boolean;
   proxyUrl?: string;
@@ -25,6 +33,7 @@ export interface Config {
   routingStrategy?: string;
   apiKeys?: string[];
   ampcode?: AmpcodeConfig;
+  codexStateful?: CodexStatefulConfig;
   geminiApiKeys?: GeminiKeyConfig[];
   codexApiKeys?: ProviderKeyConfig[];
   claudeApiKeys?: ProviderKeyConfig[];
@@ -47,6 +56,7 @@ export type RawConfigSection =
   | 'routing/strategy'
   | 'api-keys'
   | 'ampcode'
+  | 'codex-stateful'
   | 'gemini-api-key'
   | 'codex-api-key'
   | 'claude-api-key'
