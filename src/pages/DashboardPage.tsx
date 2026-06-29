@@ -5,10 +5,17 @@ import {
   IconKey,
   IconBot,
   IconFileText,
-  IconSatellite
+  IconSatellite,
+  IconChartLine,
 } from '@/components/ui/icons';
 import { useAuthStore, useConfigStore, useModelsStore } from '@/stores';
-import { apiKeysApi, providersApi, authFilesApi } from '@/services/api';
+import {
+  apiKeysApi,
+  providersApi,
+  authFilesApi,
+  systemApi,
+  type SystemStatusResponse,
+} from '@/services/api';
 import styles from './DashboardPage.module.scss';
 
 interface QuickStat {
@@ -37,6 +44,24 @@ function getTimeOfDay(): TimeOfDay {
   return 'night';
 }
 
+function formatBytes(bytes?: number | null): string {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes)) return '-';
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+  let value = bytes;
+  let unitIndex = 0;
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+  const digits = value >= 10 || unitIndex === 0 ? 0 : 1;
+  return `${value.toFixed(digits)} ${units[unitIndex]}`;
+}
+
+function formatRate(bytes?: number | null): string {
+  const value = formatBytes(bytes);
+  return value === '-' ? '-' : `${value}/s`;
+}
+
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
@@ -54,17 +79,20 @@ export function DashboardPage() {
     authFiles: number | null;
   }>({
     apiKeys: null,
-    authFiles: null
+    authFiles: null,
   });
 
   const [providerStats, setProviderStats] = useState<ProviderStats>({
     gemini: null,
     codex: null,
     claude: null,
-    openai: null
+    openai: null,
   });
 
   const [loading, setLoading] = useState(true);
+  const [systemStatus, setSystemStatus] = useState<SystemStatusResponse | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusError, setStatusError] = useState(false);
 
   // Time-of-day state for dynamic greeting
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(getTimeOfDay);
@@ -151,25 +179,26 @@ export function DashboardPage() {
     const fetchStats = async () => {
       setLoading(true);
       try {
-        const [keysRes, filesRes, geminiRes, codexRes, claudeRes, openaiRes] = await Promise.allSettled([
-          apiKeysApi.list(),
-          authFilesApi.list(),
-          providersApi.getGeminiKeys(),
-          providersApi.getCodexConfigs(),
-          providersApi.getClaudeConfigs(),
-          providersApi.getOpenAIProviders()
-        ]);
+        const [keysRes, filesRes, geminiRes, codexRes, claudeRes, openaiRes] =
+          await Promise.allSettled([
+            apiKeysApi.list(),
+            authFilesApi.list(),
+            providersApi.getGeminiKeys(),
+            providersApi.getCodexConfigs(),
+            providersApi.getClaudeConfigs(),
+            providersApi.getOpenAIProviders(),
+          ]);
 
         setStats({
           apiKeys: keysRes.status === 'fulfilled' ? keysRes.value.length : null,
-          authFiles: filesRes.status === 'fulfilled' ? filesRes.value.files.length : null
+          authFiles: filesRes.status === 'fulfilled' ? filesRes.value.files.length : null,
         });
 
         setProviderStats({
           gemini: geminiRes.status === 'fulfilled' ? geminiRes.value.length : null,
           codex: codexRes.status === 'fulfilled' ? codexRes.value.length : null,
           claude: claudeRes.status === 'fulfilled' ? claudeRes.value.length : null,
-          openai: openaiRes.status === 'fulfilled' ? openaiRes.value.length : null
+          openai: openaiRes.status === 'fulfilled' ? openaiRes.value.length : null,
         });
       } finally {
         setLoading(false);
@@ -183,6 +212,45 @@ export function DashboardPage() {
       setLoading(false);
     }
   }, [connectionStatus, fetchModels]);
+
+  const fetchSystemStatus = useCallback(
+    async (quiet = false) => {
+      if (connectionStatus !== 'connected') {
+        return;
+      }
+
+      if (!quiet) {
+        setStatusLoading(true);
+      }
+      try {
+        const data = await systemApi.getStatus();
+        setSystemStatus(data);
+        setStatusError(false);
+      } catch {
+        setStatusError(true);
+      } finally {
+        if (!quiet) {
+          setStatusLoading(false);
+        }
+      }
+    },
+    [connectionStatus]
+  );
+
+  useEffect(() => {
+    if (connectionStatus !== 'connected') {
+      setSystemStatus(null);
+      setStatusError(false);
+      setStatusLoading(false);
+      return;
+    }
+
+    fetchSystemStatus();
+    const id = setInterval(() => {
+      fetchSystemStatus(true);
+    }, 10_000);
+    return () => clearInterval(id);
+  }, [connectionStatus, fetchSystemStatus]);
 
   // Calculate total provider keys only when all provider stats are available.
   const providerStatsReady =
@@ -209,7 +277,7 @@ export function DashboardPage() {
       icon: <IconKey size={24} />,
       path: '/config',
       loading: loading && stats.apiKeys === null,
-      sublabel: t('nav.config_management')
+      sublabel: t('nav.config_management'),
     },
     {
       label: t('nav.ai_providers'),
@@ -222,9 +290,9 @@ export function DashboardPage() {
             gemini: providerStats.gemini ?? '-',
             codex: providerStats.codex ?? '-',
             claude: providerStats.claude ?? '-',
-            openai: providerStats.openai ?? '-'
+            openai: providerStats.openai ?? '-',
           })
-        : undefined
+        : undefined,
     },
     {
       label: t('nav.auth_files'),
@@ -232,7 +300,7 @@ export function DashboardPage() {
       icon: <IconFileText size={24} />,
       path: '/auth-files',
       loading: loading && stats.authFiles === null,
-      sublabel: t('dashboard.oauth_credentials')
+      sublabel: t('dashboard.oauth_credentials'),
     },
     {
       label: t('dashboard.available_models'),
@@ -240,8 +308,8 @@ export function DashboardPage() {
       icon: <IconSatellite size={24} />,
       path: '/system',
       loading: modelsLoading,
-      sublabel: t('dashboard.available_models_desc')
-    }
+      sublabel: t('dashboard.available_models_desc'),
+    },
   ];
 
   const routingStrategyRaw = config?.routingStrategy?.trim() || '';
@@ -268,13 +336,42 @@ export function DashboardPage() {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
-    day: 'numeric'
+    day: 'numeric',
   });
 
   const formattedTime = currentTime.toLocaleTimeString(i18n.language, {
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
   });
+  const cpuPercent = Math.min(100, Math.max(0, systemStatus?.cpu.used_percent ?? 0));
+  const memoryPercent = Math.min(100, Math.max(0, systemStatus?.memory.used_percent ?? 0));
+  const monitorUnavailable = connectionStatus !== 'connected' || statusError;
+  const monitorStatusKey = monitorUnavailable
+    ? 'dashboard.memory_status_error'
+    : statusLoading && !systemStatus
+      ? 'dashboard.memory_status_loading'
+      : 'dashboard.memory_status_live';
+  const cpuLevelClass =
+    cpuPercent >= 90
+      ? styles.memoryDanger
+      : cpuPercent >= 75
+        ? styles.memoryWarning
+        : styles.memoryOk;
+  const memoryLevelClass =
+    memoryPercent >= 90
+      ? styles.memoryDanger
+      : memoryPercent >= 75
+        ? styles.memoryWarning
+        : styles.memoryOk;
+  const monitorUpdatedText = systemStatus?.timestamp
+    ? t('dashboard.memory_updated', {
+        time: new Date(systemStatus.timestamp).toLocaleTimeString(i18n.language, {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+      })
+    : t(monitorStatusKey);
 
   return (
     <div className={styles.dashboard}>
@@ -342,9 +439,7 @@ export function DashboardPage() {
             >
               <div className={styles.bentoIcon}>{stat.icon}</div>
               <div className={styles.bentoContent}>
-                <span className={styles.bentoValue}>
-                  {stat.loading ? '...' : stat.value}
-                </span>
+                <span className={styles.bentoValue}>{stat.loading ? '...' : stat.value}</span>
                 <span className={styles.bentoLabel}>{stat.label}</span>
                 {stat.sublabel && !stat.loading && (
                   <span className={styles.bentoSublabel}>{stat.sublabel}</span>
@@ -352,6 +447,104 @@ export function DashboardPage() {
               </div>
             </Link>
           ))}
+        </div>
+        <div className={styles.memoryCard}>
+          <div className={styles.memoryHeader}>
+            <div className={styles.memoryTitle}>
+              <span className={styles.memoryIcon}>
+                <IconChartLine size={20} />
+              </span>
+              <div>
+                <span className={styles.memoryName}>{t('dashboard.vps_monitor')}</span>
+                <span className={styles.memoryDesc}>{t('dashboard.vps_monitor_desc')}</span>
+              </div>
+            </div>
+            <span
+              className={`${styles.memoryStatus} ${
+                monitorUnavailable ? styles.memoryStatusError : styles.memoryStatusLive
+              }`}
+            >
+              {t(monitorStatusKey)}
+            </span>
+          </div>
+          <div className={styles.monitorGrid}>
+            <div className={styles.monitorMetric}>
+              <div className={styles.monitorMetricHead}>
+                <span>{t('dashboard.cpu_usage')}</span>
+                <strong>
+                  {systemStatus ? `${cpuPercent.toFixed(1)}%` : statusLoading ? '...' : '-'}
+                </strong>
+              </div>
+              <div className={styles.memoryBar} aria-hidden="true">
+                <span
+                  className={`${styles.memoryBarFill} ${cpuLevelClass}`}
+                  style={{ width: systemStatus ? `${cpuPercent}%` : '0%' }}
+                />
+              </div>
+              <span className={styles.monitorMetricSub}>
+                {t('dashboard.cpu_cores', { count: systemStatus?.cpu.cores ?? '-' })} ·{' '}
+                {t('dashboard.load_average')}:{' '}
+                {systemStatus ? systemStatus.cpu.load1.toFixed(2) : '-'}
+              </span>
+            </div>
+
+            <div className={styles.monitorMetric}>
+              <div className={styles.monitorMetricHead}>
+                <span>{t('dashboard.memory_monitor')}</span>
+                <strong>
+                  {systemStatus ? `${memoryPercent.toFixed(1)}%` : statusLoading ? '...' : '-'}
+                </strong>
+              </div>
+              <div className={styles.memoryBar} aria-hidden="true">
+                <span
+                  className={`${styles.memoryBarFill} ${memoryLevelClass}`}
+                  style={{ width: systemStatus ? `${memoryPercent}%` : '0%' }}
+                />
+              </div>
+              <span className={styles.monitorMetricSub}>
+                {formatBytes(systemStatus?.memory.used_bytes)} /{' '}
+                {formatBytes(systemStatus?.memory.total_bytes)}
+              </span>
+            </div>
+
+            <div className={styles.monitorMetric}>
+              <div className={styles.monitorMetricHead}>
+                <span>{t('dashboard.network_usage')}</span>
+                <strong>{formatRate(systemStatus?.network.rx_bytes_per_second)}</strong>
+              </div>
+              <div className={styles.monitorRows}>
+                <span>
+                  {t('dashboard.network_rx')}: {formatBytes(systemStatus?.network.rx_bytes)}
+                </span>
+                <span>
+                  {t('dashboard.network_tx')}: {formatBytes(systemStatus?.network.tx_bytes)}
+                </span>
+                <span>
+                  {t('dashboard.network_tx_rate')}:{' '}
+                  {formatRate(systemStatus?.network.tx_bytes_per_second)}
+                </span>
+              </div>
+            </div>
+
+            <div className={styles.monitorMetric}>
+              <div className={styles.monitorMetricHead}>
+                <span>{t('dashboard.websocket_connections')}</span>
+                <strong>{systemStatus?.websocket.total ?? '-'}</strong>
+              </div>
+              <div className={styles.monitorRows}>
+                <span>
+                  {t('dashboard.websocket_downstream')}: {systemStatus?.websocket.downstream ?? '-'}
+                </span>
+                <span>
+                  {t('dashboard.websocket_upstream')}: {systemStatus?.websocket.upstream ?? '-'}
+                </span>
+                <span>
+                  {t('dashboard.swap_used')}: {formatBytes(systemStatus?.swap.used_bytes)}
+                </span>
+              </div>
+            </div>
+          </div>
+          <span className={styles.memoryMeta}>{monitorUpdatedText}</span>
         </div>
       </section>
 
@@ -362,23 +555,33 @@ export function DashboardPage() {
           <div className={styles.configPillGrid}>
             <div className={styles.configPill}>
               <span className={styles.configPillLabel}>{t('basic_settings.debug_enable')}</span>
-              <span className={`${styles.configPillValue} ${config.debug ? styles.on : styles.off}`}>
+              <span
+                className={`${styles.configPillValue} ${config.debug ? styles.on : styles.off}`}
+              >
                 {config.debug ? t('common.yes') : t('common.no')}
               </span>
             </div>
             <div className={styles.configPill}>
-              <span className={styles.configPillLabel}>{t('basic_settings.logging_to_file_enable')}</span>
-              <span className={`${styles.configPillValue} ${config.loggingToFile ? styles.on : styles.off}`}>
+              <span className={styles.configPillLabel}>
+                {t('basic_settings.logging_to_file_enable')}
+              </span>
+              <span
+                className={`${styles.configPillValue} ${config.loggingToFile ? styles.on : styles.off}`}
+              >
                 {config.loggingToFile ? t('common.yes') : t('common.no')}
               </span>
             </div>
             <div className={styles.configPill}>
-              <span className={styles.configPillLabel}>{t('basic_settings.retry_count_label')}</span>
+              <span className={styles.configPillLabel}>
+                {t('basic_settings.retry_count_label')}
+              </span>
               <span className={styles.configPillValue}>{config.requestRetry ?? 0}</span>
             </div>
             <div className={styles.configPill}>
               <span className={styles.configPillLabel}>{t('basic_settings.ws_auth_enable')}</span>
-              <span className={`${styles.configPillValue} ${config.wsAuth ? styles.on : styles.off}`}>
+              <span
+                className={`${styles.configPillValue} ${config.wsAuth ? styles.on : styles.off}`}
+              >
                 {config.wsAuth ? t('common.yes') : t('common.no')}
               </span>
             </div>
@@ -390,7 +593,9 @@ export function DashboardPage() {
             </div>
             {config.proxyUrl && (
               <div className={`${styles.configPill} ${styles.configPillWide}`}>
-                <span className={styles.configPillLabel}>{t('basic_settings.proxy_url_label')}</span>
+                <span className={styles.configPillLabel}>
+                  {t('basic_settings.proxy_url_label')}
+                </span>
                 <span className={styles.configPillMono}>{config.proxyUrl}</span>
               </div>
             )}
