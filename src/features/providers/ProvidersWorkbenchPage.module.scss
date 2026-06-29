@@ -27,6 +27,13 @@
   }
 }
 
+.resourceStack {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .modelCatalogSlot {
   margin-top: 4px;
 }

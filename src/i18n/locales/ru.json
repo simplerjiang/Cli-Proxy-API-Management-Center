@@ -167,7 +167,26 @@
     "caring_afternoon": "Уверенный прогресс — отличная работа.",
     "caring_evening": "День подходит к концу — финальный рывок.",
     "caring_night": "Поздняя работа? Не забудьте отдохнуть.",
-    "system_overview": "Обзор системы"
+    "system_overview": "Обзор системы",
+    "vps_monitor": "VPS Monitor",
+    "vps_monitor_desc": "CPU, memory, disk, network, and WebSocket",
+    "cpu_usage": "CPU Usage",
+    "cpu_cores": "{{count}} cores",
+    "load_average": "Load",
+    "disk_usage": "Disk Usage",
+    "network_usage": "Network",
+    "network_rx": "Received",
+    "network_tx": "Sent",
+    "network_tx_rate": "Send Rate",
+    "websocket_connections": "WebSocket Connections",
+    "websocket_downstream": "Clients",
+    "websocket_upstream": "Upstream",
+    "memory_monitor": "Memory Monitor",
+    "memory_status_live": "Live",
+    "memory_status_loading": "Loading",
+    "memory_status_error": "Unavailable",
+    "memory_updated": "Updated {{time}}",
+    "swap_used": "Swap"
   },
   "basic_settings": {
     "title": "Основные настройки",
@@ -1591,6 +1610,20 @@
         "apiKeyRequired": "Нужен хотя бы один API-ключ",
         "baseUrlRequired": "Base URL обязателен"
       }
+    },
+    "stateful": {
+      "title": "Codex Stateful / single-account mode",
+      "description": "Use one selected Codex credential and pass previous_response_id through to upstream, reducing full transcript resends.",
+      "enable": "Enable stateful mode",
+      "activeCredential": "Active Codex credential",
+      "selectCredential": "Select one Codex auth file",
+      "preservePreviousResponseId": "Preserve previous_response_id",
+      "disableAutoFailover": "Disable automatic failover",
+      "warning": "When enabled, quota exhaustion returns a clear error instead of silently switching accounts. Switch the active credential manually when needed.",
+      "activeRequired": "Select an active Codex credential before enabling stateful mode.",
+      "saved": "Codex stateful settings saved",
+      "loadFailed": "Failed to load Codex stateful settings",
+      "saveFailed": "Failed to save Codex stateful settings"
     },
     "delete": {
       "title": "Удалить ресурс",

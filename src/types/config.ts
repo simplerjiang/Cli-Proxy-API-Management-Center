@@ -11,6 +11,14 @@ export interface QuotaExceededConfig {
   antigravityCredits?: boolean;
 }
 
+export interface CodexStatefulConfig {
+  enabled: boolean;
+  activeAuthId: string;
+  activeAuthLabel?: string;
+  preservePreviousResponseId: boolean;
+  disableAutoFailover: boolean;
+}
+
 export interface Config {
   debug?: boolean;
   proxyUrl?: string;
@@ -28,6 +36,7 @@ export interface Config {
   claudeApiKeys?: ProviderKeyConfig[];
   vertexApiKeys?: ProviderKeyConfig[];
   openaiCompatibility?: OpenAIProviderConfig[];
+  codexStateful?: CodexStatefulConfig;
   oauthExcludedModels?: Record<string, string[]>;
   raw?: Record<string, unknown>;
 }
@@ -49,6 +58,7 @@ export type RawConfigSection =
   | 'claude-api-key'
   | 'vertex-api-key'
   | 'openai-compatibility'
+  | 'codex-stateful'
   | 'oauth-excluded-models';
 
 export interface ConfigCache {

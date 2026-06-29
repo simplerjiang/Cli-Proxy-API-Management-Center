@@ -6,10 +6,11 @@ import {
   IconBot,
   IconFileText,
   IconSatellite,
+  IconChartLine,
   IconSidebarQuickStart,
 } from '@/components/ui/icons';
 import { useAuthStore, useConfigStore, useModelsStore } from '@/stores';
-import { authFilesApi } from '@/services/api';
+import { authFilesApi, systemApi, type SystemStatusResponse } from '@/services/api';
 import { useApiKeysForModels } from '@/hooks/useApiKeysForModels';
 import { hasApiKeyFunConfig } from '@/features/providers/sponsor';
 import { formatDateValue } from '@/utils/format';
@@ -34,6 +35,24 @@ function getTimeOfDay(): TimeOfDay {
   return 'night';
 }
 
+function formatBytes(bytes?: number | null): string {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes)) return '-';
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+  let value = bytes;
+  let unitIndex = 0;
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+  const digits = value >= 10 || unitIndex === 0 ? 0 : 1;
+  return `${value.toFixed(digits)} ${units[unitIndex]}`;
+}
+
+function formatRate(bytes?: number | null): string {
+  const value = formatBytes(bytes);
+  return value === '-' ? '-' : `${value}/s`;
+}
+
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
@@ -49,6 +68,9 @@ export function DashboardPage() {
 
   const [authFilesCount, setAuthFilesCount] = useState<number | null>(null);
   const [authFilesLoading, setAuthFilesLoading] = useState(false);
+  const [systemStatus, setSystemStatus] = useState<SystemStatusResponse | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusError, setStatusError] = useState(false);
 
   // Time-of-day state for dynamic greeting
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(getTimeOfDay);
@@ -107,6 +129,45 @@ export function DashboardPage() {
       cancelled = true;
     };
   }, [connectionStatus, fetchConfig, fetchModels]);
+
+  const fetchSystemStatus = useCallback(
+    async (quiet = false) => {
+      if (connectionStatus !== 'connected') {
+        return;
+      }
+
+      if (!quiet) {
+        setStatusLoading(true);
+      }
+      try {
+        const data = await systemApi.getStatus();
+        setSystemStatus(data);
+        setStatusError(false);
+      } catch {
+        setStatusError(true);
+      } finally {
+        if (!quiet) {
+          setStatusLoading(false);
+        }
+      }
+    },
+    [connectionStatus]
+  );
+
+  useEffect(() => {
+    if (connectionStatus !== 'connected') {
+      setSystemStatus(null);
+      setStatusError(false);
+      setStatusLoading(false);
+      return;
+    }
+
+    fetchSystemStatus();
+    const id = setInterval(() => {
+      fetchSystemStatus(true);
+    }, 10_000);
+    return () => clearInterval(id);
+  }, [connectionStatus, fetchSystemStatus]);
 
   const configLoading = !config;
   const providerStats = config
@@ -209,6 +270,29 @@ export function DashboardPage() {
     minute: '2-digit',
   });
   const serverBuildDateDisplay = formatDateValue(serverBuildDate, i18n.language);
+  const cpuPercent = Math.min(100, Math.max(0, systemStatus?.cpu.used_percent ?? 0));
+  const memoryPercent = Math.min(100, Math.max(0, systemStatus?.memory.used_percent ?? 0));
+  const diskPercent = Math.min(100, Math.max(0, systemStatus?.disk?.used_percent ?? 0));
+  const monitorUnavailable = connectionStatus !== 'connected' || statusError;
+  const monitorStatusKey = monitorUnavailable
+    ? 'dashboard.memory_status_error'
+    : statusLoading && !systemStatus
+      ? 'dashboard.memory_status_loading'
+      : 'dashboard.memory_status_live';
+  const getUsageClass = (percent: number) =>
+    percent >= 90 ? styles.memoryDanger : percent >= 75 ? styles.memoryWarning : styles.memoryOk;
+  const cpuLevelClass = getUsageClass(cpuPercent);
+  const memoryLevelClass = getUsageClass(memoryPercent);
+  const diskLevelClass = getUsageClass(diskPercent);
+  const monitorUpdatedText = systemStatus?.timestamp
+    ? t('dashboard.memory_updated', {
+        time: new Date(systemStatus.timestamp).toLocaleTimeString(i18n.language, {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+      })
+    : t(monitorStatusKey);
 
   return (
     <div className={styles.dashboard}>
@@ -282,6 +366,128 @@ export function DashboardPage() {
               </div>
             </Link>
           ))}
+        </div>
+        <div className={styles.memoryCard}>
+          <div className={styles.memoryHeader}>
+            <div className={styles.memoryTitle}>
+              <span className={styles.memoryIcon}>
+                <IconChartLine size={20} />
+              </span>
+              <div>
+                <span className={styles.memoryName}>{t('dashboard.vps_monitor')}</span>
+                <span className={styles.memoryDesc}>{t('dashboard.vps_monitor_desc')}</span>
+              </div>
+            </div>
+            <span
+              className={`${styles.memoryStatus} ${
+                monitorUnavailable ? styles.memoryStatusError : styles.memoryStatusLive
+              }`}
+            >
+              {t(monitorStatusKey)}
+            </span>
+          </div>
+
+          <div className={styles.monitorGrid}>
+            <div className={styles.monitorMetric}>
+              <div className={styles.monitorMetricHead}>
+                <span>{t('dashboard.cpu_usage')}</span>
+                <strong>
+                  {systemStatus ? `${cpuPercent.toFixed(1)}%` : statusLoading ? '...' : '-'}
+                </strong>
+              </div>
+              <div className={styles.memoryBar} aria-hidden="true">
+                <span
+                  className={`${styles.memoryBarFill} ${cpuLevelClass}`}
+                  style={{ width: systemStatus ? `${cpuPercent}%` : '0%' }}
+                />
+              </div>
+              <span className={styles.monitorMetricSub}>
+                {t('dashboard.cpu_cores', { count: systemStatus?.cpu.cores ?? '-' })} /{' '}
+                {t('dashboard.load_average')}:{' '}
+                {systemStatus ? systemStatus.cpu.load1.toFixed(2) : '-'}
+              </span>
+            </div>
+
+            <div className={styles.monitorMetric}>
+              <div className={styles.monitorMetricHead}>
+                <span>{t('dashboard.memory_monitor')}</span>
+                <strong>
+                  {systemStatus ? `${memoryPercent.toFixed(1)}%` : statusLoading ? '...' : '-'}
+                </strong>
+              </div>
+              <div className={styles.memoryBar} aria-hidden="true">
+                <span
+                  className={`${styles.memoryBarFill} ${memoryLevelClass}`}
+                  style={{ width: systemStatus ? `${memoryPercent}%` : '0%' }}
+                />
+              </div>
+              <span className={styles.monitorMetricSub}>
+                {formatBytes(systemStatus?.memory.used_bytes)} /{' '}
+                {formatBytes(systemStatus?.memory.total_bytes)}
+              </span>
+            </div>
+
+            <div className={styles.monitorMetric}>
+              <div className={styles.monitorMetricHead}>
+                <span>{t('dashboard.disk_usage')}</span>
+                <strong>
+                  {systemStatus?.disk
+                    ? `${diskPercent.toFixed(1)}%`
+                    : statusLoading
+                      ? '...'
+                      : '-'}
+                </strong>
+              </div>
+              <div className={styles.memoryBar} aria-hidden="true">
+                <span
+                  className={`${styles.memoryBarFill} ${diskLevelClass}`}
+                  style={{ width: systemStatus?.disk ? `${diskPercent}%` : '0%' }}
+                />
+              </div>
+              <span className={styles.monitorMetricSub}>
+                {formatBytes(systemStatus?.disk?.used_bytes)} /{' '}
+                {formatBytes(systemStatus?.disk?.total_bytes)}
+              </span>
+            </div>
+
+            <div className={styles.monitorMetric}>
+              <div className={styles.monitorMetricHead}>
+                <span>{t('dashboard.network_usage')}</span>
+                <strong>{formatRate(systemStatus?.network.rx_bytes_per_second)}</strong>
+              </div>
+              <div className={styles.monitorRows}>
+                <span>
+                  {t('dashboard.network_rx')}: {formatBytes(systemStatus?.network.rx_bytes)}
+                </span>
+                <span>
+                  {t('dashboard.network_tx')}: {formatBytes(systemStatus?.network.tx_bytes)}
+                </span>
+                <span>
+                  {t('dashboard.network_tx_rate')}:{' '}
+                  {formatRate(systemStatus?.network.tx_bytes_per_second)}
+                </span>
+              </div>
+            </div>
+
+            <div className={styles.monitorMetric}>
+              <div className={styles.monitorMetricHead}>
+                <span>{t('dashboard.websocket_connections')}</span>
+                <strong>{systemStatus?.websocket.total ?? '-'}</strong>
+              </div>
+              <div className={styles.monitorRows}>
+                <span>
+                  {t('dashboard.websocket_downstream')}: {systemStatus?.websocket.downstream ?? '-'}
+                </span>
+                <span>
+                  {t('dashboard.websocket_upstream')}: {systemStatus?.websocket.upstream ?? '-'}
+                </span>
+                <span>
+                  {t('dashboard.swap_used')}: {formatBytes(systemStatus?.swap.used_bytes)}
+                </span>
+              </div>
+            </div>
+          </div>
+          <span className={styles.memoryMeta}>{monitorUpdatedText}</span>
         </div>
       </section>
 

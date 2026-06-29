@@ -1,6 +1,7 @@
 import type {
   ApiKeyEntry,
   CloakConfig,
+  CodexStatefulConfig,
   GeminiKeyConfig,
   ModelAlias,
   OpenAIProviderConfig,
@@ -273,6 +274,24 @@ const normalizeOauthExcluded = (payload: unknown): Record<string, string[]> | un
   return map;
 };
 
+const normalizeCodexStatefulConfig = (payload: unknown): CodexStatefulConfig => {
+  const source = isRecord(payload)
+    ? (payload['codex-stateful'] ?? payload.codexStateful ?? payload)
+    : {};
+  const record = isRecord(source) ? source : {};
+  return {
+    enabled: normalizeBoolean(record.enabled) ?? false,
+    activeAuthId: String(record['active-auth-id'] ?? record.activeAuthId ?? '').trim(),
+    activeAuthLabel: String(record['active-auth-label'] ?? record.activeAuthLabel ?? '').trim(),
+    preservePreviousResponseId:
+      normalizeBoolean(
+        record['preserve-previous-response-id'] ?? record.preservePreviousResponseId
+      ) ?? true,
+    disableAutoFailover:
+      normalizeBoolean(record['disable-auto-failover'] ?? record.disableAutoFailover) ?? true,
+  };
+};
+
 /**
  * 规范化 /config 返回值
  */
@@ -371,6 +390,7 @@ export const normalizeConfigResponse = (raw: unknown): Config => {
   if (oauthExcluded) {
     config.oauthExcludedModels = oauthExcluded;
   }
+  config.codexStateful = normalizeCodexStatefulConfig(raw['codex-stateful'] ?? raw.codexStateful);
 
   return config;
 };
@@ -381,6 +401,7 @@ export {
   normalizeModelAliases,
   normalizeOpenAIProvider,
   normalizeProviderKeyConfig,
+  normalizeCodexStatefulConfig,
   normalizeHeaders,
   normalizeExcludedModels,
 };

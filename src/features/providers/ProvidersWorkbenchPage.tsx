@@ -13,6 +13,7 @@ import {
 import type { OpenAIProviderConfig } from '@/types';
 import { ProviderHeaderCard } from './components/ProviderHeaderCard';
 import { ProviderCategoryList } from './components/ProviderCategoryList';
+import { CodexStatefulCard } from './components/CodexStatefulCard';
 import { ProviderResourcePanel } from './components/ProviderResourcePanel';
 import type { ProviderPanelControls } from './components/ProviderResourcePanel';
 import { SponsorQuickStartPanel } from './components/SponsorQuickStartPanel';
@@ -445,21 +446,24 @@ export function ProvidersWorkbenchPage({ fixedBrand }: ProvidersWorkbenchPagePro
             mutationDisabled={disableMutations}
           />
         ) : (
-          <ProviderResourcePanel
-            group={activeGroup}
-            filter={filter}
-            onFilterChange={(value) => updateActiveFilterState({ filter: value })}
-            filteredResources={visibleResources}
-            selectedId={sheetState.open ? (sheetState.resource?.id ?? null) : null}
-            disableMutations={disableMutations}
-            usageByProvider={usageByProvider}
-            toolbarControls={toolbarControls}
-            onView={openView}
-            onEdit={openEdit}
-            onDelete={handleDelete}
-            onToggleDisabled={handleToggleDisabled}
-            onCreate={openCreate}
-          />
+          <div className={styles.resourceStack}>
+            {activeGroup.id === 'codex' ? <CodexStatefulCard connected={connected} /> : null}
+            <ProviderResourcePanel
+              group={activeGroup}
+              filter={filter}
+              onFilterChange={(value) => updateActiveFilterState({ filter: value })}
+              filteredResources={visibleResources}
+              selectedId={sheetState.open ? (sheetState.resource?.id ?? null) : null}
+              disableMutations={disableMutations}
+              usageByProvider={usageByProvider}
+              toolbarControls={toolbarControls}
+              onView={openView}
+              onEdit={openEdit}
+              onDelete={handleDelete}
+              onToggleDisabled={handleToggleDisabled}
+              onCreate={openCreate}
+            />
+          </div>
         )}
       </div>
 

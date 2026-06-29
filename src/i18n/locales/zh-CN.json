@@ -168,7 +168,26 @@
     "caring_afternoon": "稳步推进中，继续加油。",
     "caring_evening": "今天辛苦了，收尾工作做好哦。",
     "caring_night": "夜深了，别忘了早些休息。",
-    "system_overview": "系统概览"
+    "system_overview": "系统概览",
+    "vps_monitor": "VPS ??",
+    "vps_monitor_desc": "CPU?????????? WebSocket",
+    "cpu_usage": "CPU ??",
+    "cpu_cores": "{{count}} ?",
+    "load_average": "??",
+    "disk_usage": "????",
+    "network_usage": "????",
+    "network_rx": "??",
+    "network_tx": "??",
+    "network_tx_rate": "????",
+    "websocket_connections": "WebSocket ??",
+    "websocket_downstream": "???",
+    "websocket_upstream": "??",
+    "memory_monitor": "????",
+    "memory_status_live": "??",
+    "memory_status_loading": "???",
+    "memory_status_error": "???",
+    "memory_updated": "??? {{time}}",
+    "swap_used": "Swap"
   },
   "basic_settings": {
     "title": "基础设置",
@@ -1613,6 +1632,20 @@
         "apiKeyRequired": "至少填写一个 API 密钥",
         "baseUrlRequired": "服务地址必填"
       }
+    },
+    "stateful": {
+      "title": "Codex Stateful / 单账号模式",
+      "description": "使用一个选定的 Codex 凭据，并向上游透传 previous_response_id，减少每轮重传完整上下文。",
+      "enable": "启用 Stateful 模式",
+      "activeCredential": "当前 Codex 凭据",
+      "selectCredential": "选择一个 Codex auth 文件",
+      "preservePreviousResponseId": "保留 previous_response_id",
+      "disableAutoFailover": "禁用自动切换账号",
+      "warning": "开启后，额度耗尽会返回清晰错误，不会静默切到其它账号；需要时请手动切换当前凭据。",
+      "activeRequired": "启用 Stateful 模式前请选择一个当前 Codex 凭据。",
+      "saved": "Codex Stateful 设置已保存",
+      "loadFailed": "加载 Codex Stateful 设置失败",
+      "saveFailed": "保存 Codex Stateful 设置失败"
     },
     "delete": {
       "title": "删除资源",
