@@ -5,6 +5,7 @@ import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import {
   IconDownload,
+  IconCheckCircle2,
   IconInfo,
   IconModelCluster,
   IconSettings,
@@ -55,6 +56,10 @@ export type AuthFileCardProps = {
   onDelete: (name: string) => void;
   onToggleStatus: (file: AuthFileItem, enabled: boolean) => void;
   onToggleSelect: (name: string) => void;
+  isPrimaryAccount: boolean;
+  primaryAccountBusy: boolean;
+  primaryAccountUpdating: boolean;
+  onSetPrimaryAccount: (file: AuthFileItem) => void;
 };
 
 const resolveQuotaType = (file: AuthFileItem): QuotaProviderType | null => {
@@ -81,6 +86,10 @@ export function AuthFileCard(props: AuthFileCardProps) {
     onDelete,
     onToggleStatus,
     onToggleSelect,
+    isPrimaryAccount,
+    primaryAccountBusy,
+    primaryAccountUpdating,
+    onSetPrimaryAccount,
   } = props;
 
   const recentBuckets = normalizeRecentRequestBuckets(file.recent_requests ?? file.recentRequests);
@@ -91,6 +100,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const isRuntimeOnly = isRuntimeOnlyAuthFile(file);
   const providerKey = normalizeProviderKey(String(file.type ?? file.provider ?? 'unknown'));
   const isAistudio = providerKey === 'aistudio';
+  const isCodex = providerKey === 'codex';
   const showModelsButton = !isRuntimeOnly || isAistudio;
   const typeColor = getTypeColor(providerKey, resolvedTheme);
   const typeLabel = getTypeLabel(t, providerKey);
@@ -260,6 +270,33 @@ export function AuthFileCard(props: AuthFileCardProps) {
 
           <div className={styles.cardActions}>
             <div className={styles.cardActionsMain}>
+              {isCodex && !isRuntimeOnly && (
+                <Button
+                  variant={isPrimaryAccount ? 'secondary' : 'primary'}
+                  size="sm"
+                  onClick={() => onSetPrimaryAccount(file)}
+                  className={`${styles.primaryActionButton} ${styles.primaryAccountButton} ${isPrimaryAccount ? styles.primaryAccountButtonActive : ''}`}
+                  title={
+                    isPrimaryAccount
+                      ? t('auth_files.primary_account')
+                      : t('auth_files.set_primary_account')
+                  }
+                  disabled={
+                    disableControls ||
+                    file.disabled ||
+                    isPrimaryAccount ||
+                    primaryAccountBusy
+                  }
+                  loading={primaryAccountUpdating}
+                >
+                  <IconCheckCircle2 className={styles.actionIcon} size={16} />
+                  <span className={styles.actionButtonLabel}>
+                    {isPrimaryAccount
+                      ? t('auth_files.primary_account')
+                      : t('auth_files.set_primary_account')}
+                  </span>
+                </Button>
+              )}
               {showModelsButton && (
                 <Button
                   variant="secondary"

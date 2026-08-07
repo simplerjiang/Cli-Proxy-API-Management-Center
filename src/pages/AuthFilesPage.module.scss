@@ -1112,6 +1112,10 @@
     padding-inline: 8px;
   }
 
+  .primaryAccountButton:global(.btn.btn-sm) {
+    flex: 1 0 100%;
+  }
+
   .cardUtilityActions {
     gap: 2px;
     padding: 2px;
@@ -1849,6 +1853,7 @@
 .cardActionsMain {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
   flex: 1;
@@ -1874,6 +1879,26 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.primaryAccountButton:global(.btn.btn-sm) > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.primaryAccountButton:global(.btn.btn-sm) {
+  flex: 1 0 100%;
+  justify-content: center;
+}
+
+.primaryAccountButtonActive:global(.btn.btn-sm),
+.primaryAccountButtonActive:global(.btn.btn-sm):disabled {
+  color: var(--success-color);
+  border-color: color-mix(in srgb, var(--success-color) 38%, var(--border-color));
+  background: color-mix(in srgb, var(--success-color) 10%, var(--bg-secondary));
+  opacity: 1;
 }
 
 .modelsActionIconWrap {
