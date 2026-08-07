@@ -26,6 +26,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { AuthFilesStatusFilterCard } from '@/features/authFiles/components/AuthFilesStatusFilterCard';
 import { copyToClipboard } from '@/utils/clipboard';
+import { isCodexFile } from '@/utils/quota/validators';
+import { configApi } from '@/services/api';
 import {
   MAX_CARD_PAGE_SIZE,
   MIN_CARD_PAGE_SIZE,
@@ -62,6 +64,7 @@ import {
   type AuthFilesSortMode,
 } from '@/features/authFiles/uiState';
 import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
+import type { AuthFileItem, CodexStatefulConfig } from '@/types';
 import styles from './AuthFilesPage.module.scss';
 
 const easePower3Out = (progress: number) => 1 - (1 - progress) ** 4;
@@ -70,6 +73,8 @@ const BATCH_BAR_BASE_TRANSFORM = 'translateX(-50%)';
 const BATCH_BAR_HIDDEN_TRANSFORM = 'translateX(-50%) translateY(56px)';
 const DEFAULT_REGULAR_PAGE_SIZE = 9;
 const DEFAULT_COMPACT_PAGE_SIZE = 12;
+
+const authFileId = (file: AuthFileItem) => String(file.id ?? file.name ?? '').trim();
 
 const escapeWildcardSearchSegment = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -114,6 +119,8 @@ export function AuthFilesPage() {
   const [pageSizeInput, setPageSizeInput] = useState('9');
   const [viewMode, setViewMode] = useState<'diagram' | 'list'>('list');
   const [sortMode, setSortMode] = useState<AuthFilesSortMode>('default');
+  const [codexStateful, setCodexStateful] = useState<CodexStatefulConfig | null>(null);
+  const [primaryAccountUpdating, setPrimaryAccountUpdating] = useState<string | null>(null);
   const [batchActionBarVisible, setBatchActionBarVisible] = useState(false);
   const [uiStateHydrated, setUiStateHydrated] = useState(false);
   const floatingBatchActionsRef = useRef<HTMLDivElement>(null);
@@ -355,9 +362,54 @@ export function AuthFilesPage() {
     setPage(1);
   }, []);
 
+  const loadCodexStateful = useCallback(async () => {
+    if (connectionStatus !== 'connected') {
+      setCodexStateful(null);
+      return;
+    }
+    try {
+      setCodexStateful(await configApi.getCodexStateful());
+    } catch {
+      setCodexStateful(null);
+    }
+  }, [connectionStatus]);
+
+  const handleSetPrimaryAccount = useCallback(
+    async (file: AuthFileItem) => {
+      const id = authFileId(file);
+      if (!id || file.disabled || !isCodexFile(file)) return;
+
+      setPrimaryAccountUpdating(id);
+      try {
+        const current = codexStateful ?? (await configApi.getCodexStateful());
+        await configApi.updateCodexStateful({
+          ...current,
+          enabled: true,
+          activeAuthId: id,
+          activeAuthLabel: String(file.label ?? file.name ?? '').trim(),
+        });
+        const verified = await configApi.getCodexStateful();
+        if (!verified.enabled || verified.activeAuthId !== id) {
+          throw new Error(t('auth_files.primary_account_verify_failed'));
+        }
+        setCodexStateful(verified);
+        showNotification(
+          t('auth_files.primary_account_success', { name: file.name }),
+          'success'
+        );
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        showNotification(`${t('auth_files.primary_account_failed')}: ${message}`, 'error');
+      } finally {
+        setPrimaryAccountUpdating(null);
+      }
+    },
+    [codexStateful, showNotification, t]
+  );
+
   const handleHeaderRefresh = useCallback(async () => {
-    await Promise.all([loadFiles(), loadExcluded(), loadModelAlias()]);
-  }, [loadFiles, loadExcluded, loadModelAlias]);
+    await Promise.all([loadFiles(), loadExcluded(), loadModelAlias(), loadCodexStateful()]);
+  }, [loadFiles, loadExcluded, loadModelAlias, loadCodexStateful]);
 
   useHeaderRefresh(handleHeaderRefresh);
 
@@ -366,7 +418,8 @@ export function AuthFilesPage() {
     loadFiles();
     loadExcluded();
     loadModelAlias();
-  }, [isCurrentLayer, loadFiles, loadExcluded, loadModelAlias]);
+    void loadCodexStateful();
+  }, [isCurrentLayer, loadFiles, loadExcluded, loadModelAlias, loadCodexStateful]);
 
   useInterval(
     () => {
@@ -840,6 +893,13 @@ export function AuthFilesPage() {
                     onDelete={handleDelete}
                     onToggleStatus={handleStatusToggle}
                     onToggleSelect={toggleSelect}
+                    isPrimaryAccount={
+                      codexStateful?.enabled === true &&
+                      codexStateful.activeAuthId === authFileId(file)
+                    }
+                    primaryAccountBusy={primaryAccountUpdating !== null}
+                    primaryAccountUpdating={primaryAccountUpdating === authFileId(file)}
+                    onSetPrimaryAccount={handleSetPrimaryAccount}
                   />
                 ))}
               </div>
