@@ -38,6 +38,7 @@ import type {
   VisualConfigValues,
 } from '@/types/visualConfig';
 import {
+  ApiKeyAuthBindingsEditor,
   ApiKeysCardEditor,
   PayloadFilterRulesEditor,
   PayloadRulesEditor,
@@ -931,6 +932,14 @@ export function VisualConfigEditor({
                 </FieldAnchor>
 
                 {apiKeysField}
+
+                <Divider />
+                <ApiKeyAuthBindingsEditor
+                  value={values.apiKeyAuthBindings}
+                  apiKeysText={values.apiKeysText}
+                  disabled={disabled}
+                  onChange={(apiKeyAuthBindings) => onChange({ apiKeyAuthBindings })}
+                />
 
                 <Collapsible
                   label={t('config_management.visual.sections.tls.title')}

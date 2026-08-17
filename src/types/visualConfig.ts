@@ -1,9 +1,7 @@
 export type PayloadParamValueType = 'string' | 'number' | 'boolean' | 'json';
 export type DisableImageGenerationMode = 'false' | 'true' | 'chat';
 export type PayloadParamValidationErrorCode =
-  | 'payload_invalid_number'
-  | 'payload_invalid_boolean'
-  | 'payload_invalid_json';
+  'payload_invalid_number' | 'payload_invalid_boolean' | 'payload_invalid_json';
 
 export type VisualConfigFieldPath =
   | 'port'
@@ -67,6 +65,12 @@ export interface StreamingConfig {
   nonstreamKeepaliveInterval: string;
 }
 
+export type APIKeyAuthBinding = {
+  id: string;
+  apiKey: string;
+  authIndexes: string[];
+};
+
 export type VisualConfigValues = {
   host: string;
   port: string;
@@ -80,6 +84,7 @@ export type VisualConfigValues = {
   rmPanelRepo: string;
   authDir: string;
   apiKeysText: string;
+  apiKeyAuthBindings: APIKeyAuthBinding[];
   pluginsEnabled: boolean;
   pluginStoreSources: string[];
   debug: boolean;
@@ -144,6 +149,7 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   rmPanelRepo: '',
   authDir: '',
   apiKeysText: '',
+  apiKeyAuthBindings: [],
   pluginsEnabled: false,
   pluginStoreSources: [],
   debug: false,
