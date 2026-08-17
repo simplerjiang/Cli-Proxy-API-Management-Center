@@ -988,6 +988,19 @@
         "error_empty": "请输入 API 密钥",
         "error_invalid": "API 密钥包含无效字符"
       },
+      "auth_bindings": {
+        "title": "专属凭据绑定",
+        "description": "为客户端 API Key 保留上游凭据。已绑定 Key 不会回退到公共凭据，其他 Key 也不能使用已保留凭据。",
+        "add": "添加绑定",
+        "empty": "暂无专属凭据绑定",
+        "binding": "绑定 #{{index}}",
+        "select_key": "选择客户端 API Key",
+        "select_auth": "请至少选择一个上游凭据",
+        "duplicate": "同一个客户端 Key 或凭据只能出现在一个绑定中",
+        "disabled": "已禁用",
+        "no_auths": "暂无带 auth-index 的可用凭据",
+        "no_keys": "请先添加至少一个客户端 API Key"
+      },
       "payload_rules": {
         "rule": "规则",
         "models": "适用模型",

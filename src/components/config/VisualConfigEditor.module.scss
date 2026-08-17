@@ -541,6 +541,36 @@
   gap: 10px;
 }
 
+.bindingEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bindingAuthList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+
+  strong,
+  small {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    color: var(--text-primary);
+    font-size: 13px;
+  }
+
+  small {
+    margin-top: 2px;
+    color: var(--text-secondary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+  }
+}
+
 .ruleCard {
   display: flex;
   flex-direction: column;

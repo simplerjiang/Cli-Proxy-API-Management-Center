@@ -34,6 +34,7 @@ import type {
   VisualConfigValues,
 } from '@/types/visualConfig';
 import {
+  ApiKeyAuthBindingsEditor,
   ApiKeysCardEditor,
   PayloadFilterRulesEditor,
   PayloadRulesEditor,
@@ -993,6 +994,14 @@ export function VisualConfigEditor({
                       onChange={(enableGeminiCliEndpoint) => onChange({ enableGeminiCliEndpoint })}
                     />
                   </SectionGrid>
+
+                  <Divider />
+                  <ApiKeyAuthBindingsEditor
+                    value={values.apiKeyAuthBindings}
+                    apiKeysText={values.apiKeysText}
+                    disabled={disabled}
+                    onChange={(apiKeyAuthBindings) => onChange({ apiKeyAuthBindings })}
+                  />
                 </SectionStack>
               </SectionSubsection>
             </SectionStack>

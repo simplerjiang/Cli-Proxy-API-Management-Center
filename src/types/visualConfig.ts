@@ -67,6 +67,12 @@ export interface StreamingConfig {
   nonstreamKeepaliveInterval: string;
 }
 
+export type APIKeyAuthBinding = {
+  id: string;
+  apiKey: string;
+  authIndexes: string[];
+};
+
 export type VisualConfigValues = {
   host: string;
   port: string;
@@ -80,6 +86,7 @@ export type VisualConfigValues = {
   rmPanelRepo: string;
   authDir: string;
   apiKeysText: string;
+  apiKeyAuthBindings: APIKeyAuthBinding[];
   debug: boolean;
   commercialMode: boolean;
   loggingToFile: boolean;
@@ -141,6 +148,7 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   rmPanelRepo: '',
   authDir: '',
   apiKeysText: '',
+  apiKeyAuthBindings: [],
   debug: false,
   commercialMode: false,
   loggingToFile: false,

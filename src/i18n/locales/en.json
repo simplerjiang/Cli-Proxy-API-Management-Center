@@ -988,6 +988,19 @@
         "error_empty": "Please enter an API key",
         "error_invalid": "API key contains invalid characters"
       },
+      "auth_bindings": {
+        "title": "Exclusive Credential Bindings",
+        "description": "Reserve upstream credentials for a client API key. Bound keys cannot fall back to public credentials, and other keys cannot use reserved credentials.",
+        "add": "Add Binding",
+        "empty": "No exclusive credential bindings",
+        "binding": "Binding #{{index}}",
+        "select_key": "Select a client API key",
+        "select_auth": "Select at least one upstream credential",
+        "duplicate": "A client key or credential can appear in only one binding",
+        "disabled": "Disabled",
+        "no_auths": "No credentials with auth-index are available",
+        "no_keys": "Add at least one client API key before creating a binding"
+      },
       "payload_rules": {
         "rule": "Rule",
         "models": "Applicable Models",

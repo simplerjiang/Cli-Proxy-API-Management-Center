@@ -1,12 +1,24 @@
-import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
+import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { useNotificationStore } from '@/stores';
+import { apiKeyAuthBindingsApi } from '@/services/api';
 import styles from './VisualConfigEditor.module.scss';
 import { copyToClipboard } from '@/utils/clipboard';
 import type {
+  APIKeyAuthBinding,
   PayloadFilterRule,
   PayloadHeaderEntry,
   PayloadModelEntry,
@@ -26,6 +38,200 @@ import { isValidApiKeyCharset } from '@/utils/validation';
 
 /** Minimum character count before the expand/collapse toggle appears. */
 const EXPAND_THRESHOLD = 30;
+
+export const ApiKeyAuthBindingsEditor = memo(function ApiKeyAuthBindingsEditor({
+  value,
+  apiKeysText,
+  disabled,
+  onChange,
+}: {
+  value: APIKeyAuthBinding[];
+  apiKeysText: string;
+  disabled?: boolean;
+  onChange: (nextValue: APIKeyAuthBinding[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [authOptions, setAuthOptions] = useState<Array<{ value: string; label: string }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  const apiKeys = useMemo(
+    () =>
+      apiKeysText
+        .split('\n')
+        .map((key) => key.trim())
+        .filter(Boolean),
+    [apiKeysText]
+  );
+  const apiKeyOptions = useMemo(
+    () =>
+      apiKeys.map((apiKey, index) => ({
+        value: apiKey,
+        label: `#${index + 1} ${maskApiKey(apiKey)}`,
+      })),
+    [apiKeys]
+  );
+  const duplicateAssignment = useMemo(() => {
+    const keys = new Set<string>();
+    const indexes = new Set<string>();
+    for (const binding of value) {
+      if (keys.has(binding.apiKey)) return true;
+      keys.add(binding.apiKey);
+      for (const authIndex of binding.authIndexes) {
+        if (indexes.has(authIndex)) return true;
+        indexes.add(authIndex);
+      }
+    }
+    return false;
+  }, [value]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiKeyAuthBindingsApi
+      .listAuths()
+      .then((auths) => {
+        if (cancelled) return;
+        const seen = new Set<string>();
+        const options = auths.reduce<Array<{ value: string; label: string }>>((result, auth) => {
+          if (seen.has(auth.authIndex)) return result;
+          seen.add(auth.authIndex);
+          const suffix = auth.disabled
+            ? ` · ${t('config_management.visual.auth_bindings.disabled')}`
+            : '';
+          result.push({
+            value: auth.authIndex,
+            label: `${auth.label}${auth.provider ? ` · ${auth.provider}` : ''}${suffix}`,
+          });
+          return result;
+        }, []);
+        setAuthOptions(options);
+      })
+      .catch(() => {
+        if (!cancelled) setAuthOptions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  const handleAdd = () => {
+    const boundKeys = new Set(value.map((binding) => binding.apiKey));
+    const apiKey = apiKeys.find((key) => !boundKeys.has(key)) ?? apiKeys[0] ?? '';
+    onChange([...value, { id: makeClientId(), apiKey, authIndexes: [] }]);
+  };
+
+  const updateBinding = (id: string, patch: Partial<APIKeyAuthBinding>) => {
+    onChange(value.map((binding) => (binding.id === id ? { ...binding, ...patch } : binding)));
+  };
+
+  return (
+    <div className={styles.bindingEditor}>
+      <div className={styles.blockHeaderRow}>
+        <div>
+          <div className={styles.blockLabel}>
+            {t('config_management.visual.auth_bindings.title')}
+          </div>
+          <div className={styles.fieldHint}>
+            {t('config_management.visual.auth_bindings.description')}
+          </div>
+        </div>
+        <Button size="sm" onClick={handleAdd} disabled={disabled || apiKeys.length === 0}>
+          {t('config_management.visual.auth_bindings.add')}
+        </Button>
+      </div>
+
+      {value.length === 0 ? (
+        <div className={styles.emptyState}>{t('config_management.visual.auth_bindings.empty')}</div>
+      ) : (
+        <div className={styles.blockStack}>
+          {value.map((binding, index) => {
+            const options = [...authOptions];
+            const known = new Set(options.map((option) => option.value));
+            const claimedByOther = new Set(
+              value.filter((item) => item.id !== binding.id).flatMap((item) => item.authIndexes)
+            );
+            binding.authIndexes.forEach((authIndex) => {
+              if (!known.has(authIndex)) {
+                options.push({ value: authIndex, label: authIndex });
+              }
+            });
+            return (
+              <div key={binding.id} className={styles.ruleCard}>
+                <div className={styles.ruleCardHeader}>
+                  <div className={styles.ruleCardTitle}>
+                    {t('config_management.visual.auth_bindings.binding', { index: index + 1 })}
+                  </div>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => onChange(value.filter((item) => item.id !== binding.id))}
+                  >
+                    {t('config_management.visual.common.delete')}
+                  </Button>
+                </div>
+                <Select
+                  value={binding.apiKey}
+                  options={apiKeyOptions}
+                  placeholder={t('config_management.visual.auth_bindings.select_key')}
+                  disabled={disabled}
+                  ariaLabel={t('config_management.visual.auth_bindings.select_key')}
+                  onChange={(apiKey) => updateBinding(binding.id, { apiKey })}
+                />
+                <div className={styles.bindingAuthList}>
+                  {loading ? (
+                    <div className={styles.fieldHint}>{t('common.loading')}</div>
+                  ) : options.length === 0 ? (
+                    <div className={styles.fieldHint}>
+                      {t('config_management.visual.auth_bindings.no_auths')}
+                    </div>
+                  ) : (
+                    options.map((option) => {
+                      const checked = binding.authIndexes.includes(option.value);
+                      return (
+                        <SelectionCheckbox
+                          key={option.value}
+                          checked={checked}
+                          disabled={disabled || (!checked && claimedByOther.has(option.value))}
+                          label={
+                            <span>
+                              <strong>{option.label}</strong>
+                              <small>{option.value}</small>
+                            </span>
+                          }
+                          onChange={(checked) =>
+                            updateBinding(binding.id, {
+                              authIndexes: checked
+                                ? [...binding.authIndexes, option.value]
+                                : binding.authIndexes.filter((item) => item !== option.value),
+                            })
+                          }
+                        />
+                      );
+                    })
+                  )}
+                </div>
+                {binding.authIndexes.length === 0 ? (
+                  <div className="error-box">
+                    {t('config_management.visual.auth_bindings.select_auth')}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {apiKeys.length === 0 ? (
+        <div className="error-box">{t('config_management.visual.auth_bindings.no_keys')}</div>
+      ) : null}
+      {duplicateAssignment ? (
+        <div className="error-box">{t('config_management.visual.auth_bindings.duplicate')}</div>
+      ) : null}
+    </div>
+  );
+});
 
 /** Auto-expanding textarea that collapses back to a single-line input on demand. */
 function ExpandableInput({

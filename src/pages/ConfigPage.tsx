@@ -60,6 +60,7 @@ export function ConfigPage() {
     visualParseError,
     visualValidationErrors,
     visualHasPayloadValidationErrors,
+    visualHasAuthBindingValidationErrors,
     loadVisualValuesFromYaml,
     applyVisualChangesToYaml,
     setVisualValues,
@@ -96,7 +97,9 @@ export function ConfigPage() {
   const hasVisualModeError = !!visualParseError;
   const hasVisualValidationErrors =
     activeTab === 'visual' &&
-    (Object.values(visualValidationErrors).some(Boolean) || visualHasPayloadValidationErrors);
+    (Object.values(visualValidationErrors).some(Boolean) ||
+      visualHasPayloadValidationErrors ||
+      visualHasAuthBindingValidationErrors);
 
   const loadConfig = useCallback(async () => {
     setLoading(true);
