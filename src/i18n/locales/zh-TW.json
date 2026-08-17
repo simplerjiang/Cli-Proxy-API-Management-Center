@@ -1128,6 +1128,19 @@
         "error_empty": "請輸入 API 金鑰",
         "error_invalid": "API 金鑰包含無效字元"
       },
+      "auth_bindings": {
+        "title": "專屬憑證綁定",
+        "description": "為用戶端 API Key 保留上游憑證。已綁定 Key 不會回退到公用憑證，其他 Key 也不能使用已保留憑證。",
+        "add": "新增綁定",
+        "empty": "暫無專屬憑證綁定",
+        "binding": "綁定 #{{index}}",
+        "select_key": "選擇用戶端 API Key",
+        "select_auth": "請至少選擇一個上游憑證",
+        "duplicate": "同一個用戶端 Key 或憑證只能出現在一個綁定中",
+        "disabled": "已停用",
+        "no_auths": "暫無帶 auth-index 的可用憑證",
+        "no_keys": "請先新增至少一個用戶端 API Key"
+      },
       "payload_rules": {
         "rule": "規則",
         "models": "適用模型",

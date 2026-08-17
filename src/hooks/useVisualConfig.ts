@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useReducer } from 'react';
 import { isMap, parse as parseYaml, parseDocument } from 'yaml';
 import type {
+  APIKeyAuthBinding,
   DisableImageGenerationMode,
   PayloadFilterRule,
   PayloadHeaderEntry,
@@ -11,7 +12,7 @@ import type {
   VisualConfigValidationErrors,
   PayloadParamValidationErrorCode,
 } from '@/types/visualConfig';
-import { DEFAULT_VISUAL_VALUES } from '@/types/visualConfig';
+import { DEFAULT_VISUAL_VALUES, makeClientId } from '@/types/visualConfig';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -64,6 +65,35 @@ function resolveApiKeysText(parsed: Record<string, unknown>): string {
   }
 
   return parseApiKeysText(configApiKeyProvider['api-keys']);
+}
+
+function parseAPIKeyAuthBindings(raw: unknown): APIKeyAuthBinding[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.reduce<APIKeyAuthBinding[]>((bindings, item) => {
+    const record = asRecord(item);
+    const apiKey = typeof record?.['api-key'] === 'string' ? record['api-key'].trim() : '';
+    const rawIndexes = record?.['auth-indexes'];
+    const authIndexes = Array.isArray(rawIndexes)
+      ? rawIndexes.map((value) => String(value ?? '').trim()).filter(Boolean)
+      : [];
+    if (!apiKey || authIndexes.length === 0) return bindings;
+    bindings.push({ id: makeClientId(), apiKey, authIndexes: [...new Set(authIndexes)] });
+    return bindings;
+  }, []);
+}
+
+function areAPIKeyAuthBindingsEqual(
+  left: APIKeyAuthBinding[],
+  right: APIKeyAuthBinding[]
+): boolean {
+  if (left.length !== right.length) return false;
+  return left.every((binding, index) => {
+    const other = right[index];
+    return (
+      binding.apiKey === other?.apiKey &&
+      areStringArraysEqual(binding.authIndexes, other?.authIndexes)
+    );
+  });
 }
 
 type YamlDocument = ReturnType<typeof parseDocument>;
@@ -804,6 +834,12 @@ function getNextDirtyFields(
       areStringArraysEqual(nextValues.pluginStoreSources, baselineValues.pluginStoreSources)
     );
   }
+  if (Object.prototype.hasOwnProperty.call(patch, 'apiKeyAuthBindings')) {
+    updateDirty(
+      'apiKeyAuthBindings',
+      areAPIKeyAuthBindingsEqual(nextValues.apiKeyAuthBindings, baselineValues.apiKeyAuthBindings)
+    );
+  }
 
   if (Object.prototype.hasOwnProperty.call(patch, 'payloadDefaultRules')) {
     updateDirty(
@@ -926,6 +962,27 @@ export function useVisualConfig() {
       visualValues.payloadOverrideRawRules,
     ]
   );
+  const visualHasAuthBindingValidationErrors = useMemo(() => {
+    const apiKeys = new Set(
+      visualValues.apiKeysText
+        .split('\n')
+        .map((key) => key.trim())
+        .filter(Boolean)
+    );
+    const seenKeys = new Set<string>();
+    const seenIndexes = new Set<string>();
+    return visualValues.apiKeyAuthBindings.some((binding) => {
+      const apiKey = binding.apiKey.trim();
+      if (!apiKey || !apiKeys.has(apiKey) || binding.authIndexes.length === 0) return true;
+      if (seenKeys.has(apiKey)) return true;
+      seenKeys.add(apiKey);
+      for (const authIndex of binding.authIndexes) {
+        if (seenIndexes.has(authIndex)) return true;
+        seenIndexes.add(authIndex);
+      }
+      return false;
+    });
+  }, [visualValues.apiKeyAuthBindings, visualValues.apiKeysText]);
 
   const loadVisualValuesFromYaml = useCallback((yamlContent: string) => {
     try {
@@ -971,6 +1028,7 @@ export function useVisualConfig() {
 
         authDir: typeof parsed['auth-dir'] === 'string' ? parsed['auth-dir'] : '',
         apiKeysText: resolveApiKeysText(parsed),
+        apiKeyAuthBindings: parseAPIKeyAuthBindings(parsed['api-key-auth-bindings']),
         pluginsEnabled: Boolean(plugins?.enabled),
         pluginStoreSources: parseStringList(plugins?.['store-sources']),
 
@@ -1137,6 +1195,19 @@ export function useVisualConfig() {
           doc.deleteIn(['api-keys']);
         }
         deleteLegacyApiKeysProvider(doc);
+        if (values.apiKeyAuthBindings.length > 0) {
+          doc.setIn(
+            ['api-key-auth-bindings'],
+            values.apiKeyAuthBindings.map((binding) => ({
+              'api-key': binding.apiKey.trim(),
+              'auth-indexes': binding.authIndexes
+                .map((authIndex) => authIndex.trim())
+                .filter(Boolean),
+            }))
+          );
+        } else if (docHas(doc, ['api-key-auth-bindings'])) {
+          doc.deleteIn(['api-key-auth-bindings']);
+        }
 
         if (
           docHas(doc, ['plugins']) ||
@@ -1416,6 +1487,7 @@ export function useVisualConfig() {
     visualParseError,
     visualValidationErrors,
     visualHasPayloadValidationErrors,
+    visualHasAuthBindingValidationErrors,
     loadVisualValuesFromYaml,
     applyVisualChangesToYaml,
     setVisualValues,
