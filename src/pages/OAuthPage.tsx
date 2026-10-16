@@ -388,6 +388,7 @@ export function OAuthPage() {
       callbackStatus: undefined,
       callbackError: undefined,
     });
+    if (provider === 'cursor') return;
     successResetTimers.current[provider] = window.setTimeout(() => {
       resetProviderAttempt(provider);
     }, SUCCESS_RESET_DELAY_MS);
