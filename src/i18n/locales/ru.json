@@ -545,6 +545,25 @@
     "pay_as_you_go_enabled": "Включено, лимит {{cap}}",
     "pay_as_you_go_disabled": "Отключено"
   },
+  "cursor_quota": {
+    "title": "Квота Cursor",
+    "empty_title": "Нет авторизаций Cursor",
+    "empty_desc": "Войдите через Cursor OAuth, чтобы просмотреть аккаунт и квоту.",
+    "idle": "Нажмите, чтобы обновить аккаунт и квоту",
+    "loading": "Загрузка аккаунта и квоты...",
+    "load_failed": "Не удалось загрузить квоту: {{message}}",
+    "missing_auth_index": "В файле авторизации отсутствует auth_index",
+    "empty_data": "Нет данных о квоте",
+    "account_label": "Аккаунт",
+    "plan_label": "Тариф",
+    "cursor_models": "Модели Cursor",
+    "other_models": "Другие модели",
+    "remaining": "Осталось {{percent}}%",
+    "reset_at": "Сброс: {{time}}",
+    "on_demand_label": "Оплата по использованию",
+    "on_demand_enabled": "Включена",
+    "on_demand_disabled": "Отключена"
+  },
   "vertex_import": {
     "title": "Вход с Vertex JSON",
     "description": "Загрузите JSON ключа сервисного аккаунта Google, чтобы сохранить его как auth-dir/vertex-<project>.json по тем же правилам, что и помощник CLI vertex-import.",

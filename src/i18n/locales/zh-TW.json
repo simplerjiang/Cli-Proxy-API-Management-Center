@@ -557,6 +557,25 @@
     "pay_as_you_go_enabled": "已啟用，封頂 {{cap}}",
     "pay_as_you_go_disabled": "未啟用"
   },
+  "cursor_quota": {
+    "title": "Cursor 額度",
+    "empty_title": "暫無 Cursor 認證",
+    "empty_desc": "使用 Cursor OAuth 登入後即可查看帳號和額度。",
+    "idle": "點擊此處重新整理帳號和額度",
+    "loading": "正在載入帳號和額度...",
+    "load_failed": "額度取得失敗：{{message}}",
+    "missing_auth_index": "認證檔案缺少 auth_index",
+    "empty_data": "暫無額度資料",
+    "account_label": "帳號",
+    "plan_label": "方案",
+    "cursor_models": "Cursor 模型",
+    "other_models": "其他模型",
+    "remaining": "剩餘 {{percent}}%",
+    "reset_at": "重設時間：{{time}}",
+    "on_demand_label": "隨用隨付",
+    "on_demand_enabled": "已啟用",
+    "on_demand_disabled": "未啟用"
+  },
   "vertex_import": {
     "title": "Vertex JSON 登入",
     "description": "上傳 Google 服務帳號 JSON，使用 CLI vertex-import 同步規則寫入 auth-dir/vertex-<project>.json。",

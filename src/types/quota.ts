@@ -300,3 +300,30 @@ export interface XaiQuotaState {
   error?: string;
   errorStatus?: number;
 }
+
+export interface CursorUsagePayload {
+  membershipType?: string;
+  billingCycleEnd?: string;
+  individualUsage?: {
+    plan?: {
+      autoPercentUsed?: number;
+      apiPercentUsed?: number;
+    };
+    onDemand?: { enabled?: boolean };
+  };
+}
+
+export interface CursorQuotaData {
+  email: string | null;
+  planType: string | null;
+  billingCycleEnd?: string;
+  onDemandEnabled: boolean | null;
+  windows: { id: string; usedPercent: number | null }[];
+}
+
+export interface CursorQuotaState {
+  status: 'idle' | 'loading' | 'success' | 'error';
+  data: CursorQuotaData | null;
+  error?: string;
+  errorStatus?: number;
+}
