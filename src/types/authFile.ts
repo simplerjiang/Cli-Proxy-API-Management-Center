@@ -26,6 +26,7 @@ export interface AuthFileItem {
   provider?: string;
   size?: number;
   authIndex?: string | number | null;
+  cursor_user_id?: string;
   runtimeOnly?: boolean | string;
   disabled?: boolean;
   unavailable?: boolean;

@@ -498,6 +498,16 @@
   background-image: linear-gradient(180deg, rgba(243, 244, 246, 0.08), transparent);
 }
 
+.cursorCard {
+  background-image: linear-gradient(180deg, rgba(242, 241, 237, 0.08), transparent);
+}
+
+.cursorAccount {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
 .quotaSection {
   display: flex;
   flex-direction: column;

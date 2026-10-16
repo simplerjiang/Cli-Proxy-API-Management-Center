@@ -122,7 +122,9 @@ export function AuthFileCard(props: AuthFileCardProps) {
             ? styles.kimiCard
             : quotaType === 'xai'
               ? styles.xaiCard
-              : '';
+              : quotaType === 'cursor'
+                ? styles.cursorCard
+                : '';
 
   const rawAuthIndex = file['auth_index'] ?? file.authIndex;
   const authIndexKey = normalizeRecentRequestAuthIndex(rawAuthIndex);

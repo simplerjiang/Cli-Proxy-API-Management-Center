@@ -557,6 +557,25 @@
     "pay_as_you_go_enabled": "Enabled, cap {{cap}}",
     "pay_as_you_go_disabled": "Disabled"
   },
+  "cursor_quota": {
+    "title": "Cursor Quota",
+    "empty_title": "No Cursor credentials",
+    "empty_desc": "Sign in with Cursor OAuth to view your account and quota.",
+    "idle": "Click to refresh account and quota",
+    "loading": "Loading account and quota...",
+    "load_failed": "Failed to load quota: {{message}}",
+    "missing_auth_index": "Auth file is missing auth_index",
+    "empty_data": "No quota data",
+    "account_label": "Account",
+    "plan_label": "Plan",
+    "cursor_models": "Cursor Models",
+    "other_models": "Other Models",
+    "remaining": "{{percent}}% remaining",
+    "reset_at": "Resets: {{time}}",
+    "on_demand_label": "On-demand usage",
+    "on_demand_enabled": "Enabled",
+    "on_demand_disabled": "Disabled"
+  },
   "vertex_import": {
     "title": "Vertex JSON Login",
     "description": "Upload a Google service account JSON to store it as auth-dir/vertex-<project>.json using the same rules as the CLI vertex-import helper.",
