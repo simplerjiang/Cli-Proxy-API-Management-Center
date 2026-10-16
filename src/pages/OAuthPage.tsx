@@ -14,6 +14,8 @@ import { getPluginTitle, resolvePluginAssetURL } from '@/features/plugins/plugin
 import type { PluginListEntry } from '@/types';
 import styles from './OAuthPage.module.scss';
 import iconCodex from '@/assets/icons/codex.svg';
+import iconCursorLight from '@/assets/icons/cursor-light.svg';
+import iconCursorDark from '@/assets/icons/cursor-dark.svg';
 import iconClaude from '@/assets/icons/claude.svg';
 import iconAntigravity from '@/assets/icons/antigravity.svg';
 import iconKimiLight from '@/assets/icons/kimi-light.svg';
@@ -81,6 +83,14 @@ const PROVIDERS: BuiltInOAuthProviderCard[] = [
     hintKey: 'auth_login.codex_oauth_hint',
     urlLabelKey: 'auth_login.codex_oauth_url_label',
     icon: iconCodex,
+  },
+  {
+    kind: 'builtin',
+    id: 'cursor',
+    titleKey: 'auth_login.cursor_oauth_title',
+    hintKey: 'auth_login.cursor_oauth_hint',
+    urlLabelKey: 'auth_login.cursor_oauth_url_label',
+    icon: { light: iconCursorLight, dark: iconCursorDark },
   },
   {
     kind: 'builtin',
